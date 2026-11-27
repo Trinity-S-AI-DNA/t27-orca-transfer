@@ -1,0 +1,52 @@
+{
+  "name": "dsh-profile-web",
+  "private": true,
+  "dependencies": {
+    "@deepseek-ai/dsh-compaction-basic": "0.2.2-alpha.2",
+    "@deepseek-ai/dsh-experimental-agent-team": "0.2.2-alpha.2",
+    "@deepseek-ai/dsh-experimental-agent-team-profile": "0.2.2-alpha.2",
+    "@deepseek-ai/dsh-experimental-auto-review": "0.1.6-alpha.1",
+    "@deepseek-ai/dsh-experimental-badge-skill-bundle": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-experimental-cot-translation-bundle": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-experimental-forge-bundle": "0.2.2-alpha.2",
+    "@deepseek-ai/dsh-experimental-inspector-profile": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-experimental-plugin-market-bundle": "0.2.1-alpha.4",
+    "@deepseek-ai/dsh-experimental-session-titles-bundle": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-experimental-tool-agent-team": "0.2.2-alpha.2",
+    "@deepseek-ai/dsh-experimental-tool-worktree": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-experimental-voice-input-bundle": "0.1.7-alpha.1",
+    "@deepseek-ai/dsh-personalized-recommendations": "0.2.2-rc.1",
+    "@local/browseros-mcp": "link:/tmp/browseros-mcp-bundle",
+    "@local/browseros-neo-mcp": "link:/Users/playra/workspace/browseros-neo-mcp",
+    "@local/reels-mcp": "link:/Users/playra/999-multibots-telegraf/.agents/worktrees/dsh-b600f2b5-25b1/build/reels-mcp-harness-bundle",
+    "@local/session-autoresume": "link:/Users/playra/workspace/session-autoresume",
+    "@local/t27-gateway": "link:/Users/playra/workspace/t27-gateway-panel",
+    "@local/t27-mcp": "link:/Users/playra/.dsh/bundles/t27-mcp"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "@local/session-autoresume",
+        "@deepseek-ai/dsh-experimental-agent-team-profile",
+        "@deepseek-ai/dsh-experimental-auto-review",
+        "@deepseek-ai/dsh-experimental-badge-skill-bundle",
+        "@deepseek-ai/dsh-experimental-cot-translation-bundle",
+        "@deepseek-ai/dsh-experimental-forge-bundle",
+        "@deepseek-ai/dsh-experimental-inspector-profile",
+        "@deepseek-ai/dsh-experimental-plugin-market-bundle",
+        "@deepseek-ai/dsh-experimental-session-titles-bundle",
+        "@deepseek-ai/dsh-experimental-tool-worktree",
+        "@deepseek-ai/dsh-experimental-voice-input-bundle",
+        "@deepseek-ai/dsh-personalized-recommendations",
+        "@local/browseros-neo-mcp",
+        "@local/t27-mcp",
+        "@local/browseros-mcp",
+        "@local/t27-gateway",
+        "@local/reels-mcp"
+      ]
+    }
+  },
+  "@local/t27-gateway": "github:gHashTag/t27-gateway-panel"
+}
