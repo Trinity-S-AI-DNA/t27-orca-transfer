@@ -1,5 +1,5 @@
 ; hermes-integration.t27 — Hermes CLI integration within ORCA
-; Integrates Hermes 0.15.2 as a loggable skill within the T27 Lagger framework
+; Integrates Hermes 0.23.4 as a loggable skill within the T27 Lagger framework
 ; Provides ORCA TUI access to Hermes chat functionality
 ; Part of ORCA_TRANSFER_HARDENING_V1 and T27_LOGIC_SOURCE_OF_TRUTH_V1
 ;
@@ -10,15 +10,17 @@ module hermes-integration;
 ; ── Hermes version status ────────────────────────────────────────
 
 ; Current Hermes CLI version
-pub const HERMES_CURRENT_VERSION : str = "0.15.2";
+; Verified 2026-11-27: git tag v0.23.4 @ 8fc0374447 on /Users/playra/.hermes/hermes-agent
+pub const HERMES_CURRENT_VERSION : str = "0.23.4";
 
 ; Required version for full chat features
 pub const HERMES_REQUIRED_VERSION : str = "0.23.0";
 
-; Python version constraint for Hermes
-pub const HERMES_PYTHON_MINORITY : u8 = 311;  ; >=3.11 required
-pub const HERMES_PYTHON_MAJORITY : u8 = 314;  ; <3.14 required for available versions
-pub const HERMES_PYTHON_VERSION : u8 = 314;  ; current system Python
+; Hermes ships its own managed interpreter; the system Python is irrelevant
+; Verified 2026-11-27: hermes --version -> Python: 3.14.9 / Up to date
+pub const HERMES_PYTHON_MINORITY : u8 = 311;  ; >=3.11 accepted
+pub const HERMES_PYTHON_MAJORITY : u8 = 314;  ; 3.14 runs fine — the old <3.14 limit is falsified
+pub const HERMES_PYTHON_VERSION : u8 = 314;  ; managed interpreter 3.14.9
 
 ; Version comparison result
 pub enum VersionRelation {
@@ -47,9 +49,9 @@ pub fn version_compare(a : str, b : str) : VersionRelation {
 ; ── Hermes status ────────────────────────────────────────────────
 
 pub enum HermesStatus {
-  NEEDS_UPDATE;       ; current < required (0.15.2 < 0.23.0)
+  NEEDS_UPDATE;       ; current < required (e.g. 0.22.1 < 0.23.0)
   OPERATIONAL;        ; current version works for basic chat
-  UP_TO_DATE;         ; current version is required
+  UP_TO_DATE;         ; current version is required (0.23.4 >= 0.23.0)
   ERROR;              ; Hermes not available
 }
 
@@ -60,12 +62,12 @@ pub fn hermes_status() : HermesStatus {
   if (relation == VersionRelation.GREATER_THAN) {
     return HermesStatus.UP_TO_DATE;
   } else if (relation == VersionRelation.LESS_THAN) {
-    ; 0.15.2 < 0.23.0 — needs update, but may be operational for basic chat
-    ; Check Python version
-    if (HERMES_PYTHON_VERSION < 314) {
-      return HermesStatus.ERROR;  ; Python too old for any Hermes version
+    ; needs update, but may be operational for basic chat
+    ; Check the managed interpreter
+    if (HERMES_PYTHON_VERSION < HERMES_PYTHON_MINORITY) {
+      return HermesStatus.ERROR;  ; no supported interpreter
     } else {
-      return HermesStatus.OPERATIONAL;  ; Python OK, Hermes basic chat works
+      return HermesStatus.OPERATIONAL;  ; interpreter OK, Hermes basic chat works
     }
   } else {
     return HermesStatus.OPERATIONAL;  ; same version
@@ -74,9 +76,31 @@ pub fn hermes_status() : HermesStatus {
 
 ; ── Lagger logging integration ─────────────────────────────────
 
-; Log a Hermes chat session
-pub fn log_hermes_chat(chat_id : str, outcome : str, evidence : str) : void {
-  ; Log via T27 Lagger framework
+; Where Hermes run records land: append-only JSONL, one line per run.
+; Same .t27/logs location cache.t27 declares for the package.
+pub const LAGGER_LOG_DIR : str = ".t27/logs";
+pub const LAGGER_HERMES_LOG : str = ".t27/logs/hermes.jsonl";
+
+; Run record schema — every field, or the line is not a record:
+;   ts       ISO-8601 timestamp (execution layer owns the clock; specs hold none)
+;   chat     chat id the run answered
+;   decision what was decided — one line
+;   evidence what proves it — command output, tag, hash, test result
+;   block    what blocked it, or "" when nothing did
+;   lesson   what to do differently, or "n/a"
+pub fn build_log_record(ts : str, chat_id : str, decision : str, evidence : str, block : str, lesson : str) : str {
+  var rec : str = "{\"ts\":\"";
+  rec = rec + ts + "\",\"chat\":\"" + chat_id + "\"";
+  rec = rec + ",\"decision\":\"" + decision + "\"";
+  rec = rec + ",\"evidence\":\"" + evidence + "\"";
+  rec = rec + ",\"block\":\"" + block + "\"";
+  rec = rec + ",\"lesson\":\"" + lesson + "\"}";
+  return rec;
+}
+
+; Log a Hermes chat session — appends one build_log_record(...) line
+; to LAGGER_HERMES_LOG (the execution layer writes the file)
+pub fn log_hermes_chat(chat_id : str, outcome : str, evidence : str, ts : str) : void {
   ; Decision: outcome
   ; Evidence: evidence string
   ; Blocklist: any Hermes API limits reached
@@ -92,18 +116,15 @@ pub fn log_hermes_chat(chat_id : str, outcome : str, evidence : str) : void {
     lesson = "Hermes chat outcome: " + outcome;
   }
 
-  ; Instruct Lagger to log
-  ; (Actual logging executed by T27 Lagger framework)
-  ; Decision logged: "hermes chat " + outcome
-  ; Evidence logged: chat_id + " " + evidence
-  ; Blocklist logged: if Python version constraint failed
-  ; Lesson logged: lesson string
+  ; Record: decision=outcome, evidence=evidence, block="" (no API limit seen), lesson=lesson
+  var record : str = build_log_record(ts, chat_id, outcome, evidence, "", lesson);
+  ; Execution layer appends `record` as one line to LAGGER_HERMES_LOG
 }
 
 ; ── ORCA TUI access ──────────────────────────────────────────────
 
-; Run Hermes chat from ORCA TUI
-pub fn run_hermes_chat(prompt : str, max_turns : u32) : str {
+; Run Hermes chat from ORCA TUI (ts supplied by the execution layer's clock)
+pub fn run_hermes_chat(prompt : str, max_turns : u32, ts : str) : str {
   ; Instruct TUI to invoke Hermes chat
   ; With the given prompt and max turns
   ; Returns Hermes response
@@ -113,18 +134,19 @@ pub fn run_hermes_chat(prompt : str, max_turns : u32) : str {
   ; But from .t27 spec: this is a specification placeholder
 
   ; For now: log the intent and return placeholder
-  log_hermes_chat("orca_initiated", "user_pending", prompt);
+  log_hermes_chat("orca_initiated", "user_pending", prompt, ts);
 
   return "Hermes chat initiated from ORCA TUI — prompt queued";
 }
 
 ; ── Python version check ───────────────────────────────────────
 
-; Check if current Python version supports Hermes
+; Check if the Hermes interpreter supports Hermes
 pub fn hermes_python_valid() : bool {
-  ; Hermes agent versions available: >=3.11,<3.14
-  ; Current system: Python 3.14.6
-  return HERMES_PYTHON_VERSION < 314;
+  ; Verified 2026-11-27: Hermes runs on its managed interpreter 3.14.9.
+  ; System Python (3.9.6 here) is irrelevant — the hermes launcher never uses it.
+  ; Any managed interpreter >= 3.11 runs Hermes; below that it cannot.
+  return HERMES_PYTHON_VERSION >= HERMES_PYTHON_MINORITY;
 }
 
 ; ── CLI entry point ──────────────────────────────────────────────
@@ -150,18 +172,19 @@ pub fn main() : void {
 
   print("");
 
-  ; Python version check
-  print("Python version: $HERMES_PYTHON_VERSION$");
+  ; Interpreter check
+  print("Hermes interpreter: $HERMES_PYTHON_VERSION$ (managed by Hermes; system Python irrelevant)");
   if (hermes_python_valid()) {
-    print("Python: compatible with Hermes available versions");
+    print("Python: compatible — managed interpreter runs Hermes");
   } else {
-    print("Python: $HERMES_PYTHON_VERSION$ (too new — Hermes available versions require <3.14)");
+    print("Python: $HERMES_PYTHON_VERSION$ (no interpreter >= 3.11 — Hermes cannot run)");
   }
 
   print("");
 
   ; Lagger integration
   print("Lagger integration: active — Hermes chat decisions logged");
+  print("Run record sink: $LAGGER_HERMES_LOG$ (append-only JSONL)");
   print("GODMODE integration: Hermes status visible in orchestrator supervision");
 
   print("");
@@ -181,4 +204,5 @@ pub const PHI_IDENTITY : str = "$phi^2 + 1/phi^2 = 3$";
 ; Integration policies
 pub const POLICY_HERMES_LOGGING : str = "All Hermes chat decisions logged via T27 Lagger";
 pub const POLICY_HERMES_GODMODE_VISIBLE : str = "Hermes status visible in orchestrator supervision";
-pub const POLICY_HERMES_PYTHON_CONSTRAINT : str = "Hermes available versions require Python >=3.11, <3.14";
+pub const POLICY_HERMES_PYTHON_CONSTRAINT : str = "Hermes runs on its own managed Python (3.14.9); system Python version is irrelevant";
+pub const POLICY_HERMES_LOGGING_SCHEMA : str = "One JSONL run record per Hermes run: ts/chat/decision/evidence/block/lesson, appended to .t27/logs/hermes.jsonl";

@@ -1,0 +1,129 @@
+; lagger-all-agents.t27 — T27 Lagger run-record contract for every agent
+; ORDER LAGGER_ALL_AGENTS_V1: extend the Hermes Lagger contract to all agents
+; Canonical dialect: the package's own .t27 style (semicolon comments,
+; `pub fn` / `: type` annotations) — the source of truth, NOT t27c, whose
+; parser rejects this dialect (pre-existing mismatch, falsified by measurement).
+;
+; Constraints (owner-set):
+;   one log line per decision; JSONL only; evidence-based; no fake logs;
+;   no commit without owner GO.
+;
+; phi^2 + 1/phi^2 = 3 | TRINITY
+
+module lagger-all-agents;
+
+; ── record schema ──────────────────────────────────────────────
+; Every field, or the line is not a record:
+;   ts       ISO-8601 timestamp (execution layer owns the clock)
+;   agent    agent id (see AGENT_* consts below)
+;   decision what was decided — one line
+;   evidence what proves it — artifact path, test result, command output
+;   block    what blocked it, or "" when nothing did
+;   lesson   what to do differently, or "n/a"
+
+pub const LAGGER_LOG_DIR : str = ".t27/logs";
+
+; ── the six agents under LAGGER_ALL_AGENTS_V1 ──────────────────
+
+pub const AGENT_BLOGGER : str = "blogger";
+pub const AGENT_DOCTOR : str = "doctor";
+pub const AGENT_QUEEN : str = "queen";
+pub const AGENT_ORCHESTRATOR : str = "orchestrator";
+pub const AGENT_REVIEWER : str = "reviewer";
+pub const AGENT_EMAIL_DIGEST : str = "email-digest";
+
+; One JSONL sink per agent — one line per decision, append-only
+pub fn agent_log_path(agent : str) : str {
+  return LAGGER_LOG_DIR + "/" + agent + ".jsonl";
+}
+
+; Build one run record — same builder as hermes-integration's, plus agent
+pub fn build_agent_record(ts : str, agent : str, decision : str, evidence : str, block : str, lesson : str) : str {
+  var rec : str = "{\"ts\":\"";
+  rec = rec + ts + "\",\"agent\":\"" + agent + "\"";
+  rec = rec + ",\"decision\":\"" + decision + "\"";
+  rec = rec + ",\"evidence\":\"" + evidence + "\"";
+  rec = rec + ",\"block\":\"" + block + "\"";
+  rec = rec + ",\"lesson\":\"" + lesson + "\"}";
+  return rec;
+}
+
+; Log one agent decision: composes the record, appends one line to
+; .t27/logs/<agent>.jsonl (the execution layer writes the file)
+; A record without evidence is refused — block carries the refusal.
+pub fn log_agent_decision(agent : str, ts : str, decision : str, evidence : str, block : str, lesson : str) : void {
+  if (evidence == "") {
+    ; No evidence, no line — the refusal itself is the record
+    var refused : str = build_agent_record(ts, agent, decision, "", "no evidence — record refused", lesson);
+    ; Execution layer appends `refused` to agent_log_path(agent)
+    return;
+  }
+
+  var record : str = build_agent_record(ts, agent, decision, evidence, block, lesson);
+  ; Execution layer appends `record` as one line to agent_log_path(agent)
+}
+
+; ── per-agent decision points (what each answers with a line) ───
+; One line per decision; the agent never invents fields, only fills them.
+
+; Blogger: publish decisions, gate results
+pub fn log_blogger(ts : str, decision : str, evidence : str, block : str, lesson : str) : void {
+  log_agent_decision(AGENT_BLOGGER, ts, decision, evidence, block, lesson);
+}
+
+; Doctor: diagnosis + proposed action + risk call
+pub fn log_doctor(ts : str, decision : str, evidence : str, block : str, lesson : str) : void {
+  log_agent_decision(AGENT_DOCTOR, ts, decision, evidence, block, lesson);
+}
+
+; QUEEN: ORDERs issued, verdicts, milestone state
+pub fn log_queen(ts : str, decision : str, evidence : str, block : str, lesson : str) : void {
+  log_agent_decision(AGENT_QUEEN, ts, decision, evidence, block, lesson);
+}
+
+; Orchestrator: routing, delegation, gate results
+pub fn log_orchestrator(ts : str, decision : str, evidence : str, block : str, lesson : str) : void {
+  log_agent_decision(AGENT_ORCHESTRATOR, ts, decision, evidence, block, lesson);
+}
+
+; Reviewer: gate check outcome, merge/no-merge verdicts
+pub fn log_reviewer(ts : str, decision : str, evidence : str, block : str, lesson : str) : void {
+  log_agent_decision(AGENT_REVIEWER, ts, decision, evidence, block, lesson);
+}
+
+; Email digest: each digest run — what was listed, what was skipped
+pub fn log_email_digest(ts : str, decision : str, evidence : str, block : str, lesson : str) : void {
+  log_agent_decision(AGENT_EMAIL_DIGEST, ts, decision, evidence, block, lesson);
+}
+
+; ── CLI entry point ──────────────────────────────────────────────
+
+pub fn main() : void {
+  print("T27 Lagger — all-agents contract");
+  print("================================");
+  print("");
+  print("Agents under LAGGER_ALL_AGENTS_V1:");
+  print("  " + AGENT_BLOGGER);
+  print("  " + AGENT_DOCTOR);
+  print("  " + AGENT_QUEEN);
+  print("  " + AGENT_ORCHESTRATOR);
+  print("  " + AGENT_REVIEWER);
+  print("  " + AGENT_EMAIL_DIGEST);
+  print("");
+  print("Sink per agent: " + agent_log_path(AGENT_BLOGGER) + " (same pattern)");
+  print("Record: one JSONL line per decision — ts/agent/decision/evidence/block/lesson");
+  print("Refusal: no evidence, no line — the refusal is logged as a block");
+  print("");
+  print("Constraints: one line per decision; JSONL only; evidence-based;");
+  print("no fake logs; no commit without owner GO.");
+  print("");
+  print("Status: contract defined; runtime emitter still owner-side (execution layer).");
+  print("Not proven yet: no agent has written a line — nothing runs until wired.");
+}
+
+; ── policies ─────────────────────────────────────────────────────
+
+pub const POLICY_LAGGER_ONE_LINE_PER_DECISION : str = "One JSONL run record per agent decision, appended to .t27/logs/<agent>.jsonl";
+pub const POLICY_LAGGER_NO_EVIDENCE_NO_LINE : str = "A record without evidence is refused; the refusal is logged as block=no evidence — record refused";
+pub const POLICY_LAGGER_NO_FAKE_LOGS : str = "Never write a record the agent cannot back with an artifact, test result or command output";
+pub const POLICY_LAGGER_COMMIT_GATE : str = "No commit of this contract or its wiring without owner GO";
