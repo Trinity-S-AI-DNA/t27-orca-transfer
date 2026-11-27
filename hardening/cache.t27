@@ -1,0 +1,163 @@
+; cache.t27 — ORCA transfer package cache integration
+; Manages local cache for faster repeated operations
+; Part of ORCA_TRANSFER_HARDENING_V1
+; Idempotent: safe to rerun, no partial cache corruption
+; Integrates with doctor/verify for cache validity checking.
+;
+; Pareto priority: #8 (cache — lowest of the eight).
+; Rollback: cache clear is safe — no data loss, only performance impact.
+;
+; phi^2 + 1/phi^2 = 3 | TRINITY
+
+module cache;
+
+; ── cache directories ───────────────────────────────────────────
+
+; Primary cache directory (relative to worktree)
+pub const CACHE_DIR : str = ".t27/cache";
+
+; Secondary cache (logs)
+pub const CACHE_LOGS_DIR : str = ".t27/logs";
+
+; Tertiary cache (state)
+pub const CACHE_STATE_DIR : str = ".t27/state";
+
+; ── cache entries ───────────────────────────────────────────────
+
+; Cache entry structure
+pub struct CacheEntry {
+  pub const key : str;        ; cache key (unique identifier)
+  pub const value : str;      ; cached value (serialized)
+  pub const ttl : u32;        ; time-to-live in seconds
+  pub const created_at : str; ; timestamp of creation
+  pub const accessed_count : u32; ; how many times accessed
+  pub const last_accessed : str; ; timestamp of last access
+}
+
+; ── cache operations ────────────────────────────────────────────
+
+; Initialize cache directory (idempotent)
+pub fn init_cache() : bool {
+  ; Create cache directories if they don't exist
+  ; In spec: mkdir -p .t27/cache .t27/logs .t27/state
+  ; In execution layer: actual filesystem operations
+  var initialized : bool = true;  ; spec placeholder
+  return initialized;
+}
+
+; Get cached value by key
+; Returns value if cache hit and not expired, else empty
+pub fn get_cache(key : str) : str {
+  ; In spec: look up key in .t27/cache/index.json
+  ; If found and not expired: return value
+  ; If expired or missing: return empty string
+  ; If no cache: return empty string
+  var result : str = "";  ; spec placeholder
+  return result;
+}
+
+; Set cache value with TTL
+pub fn set_cache(key : str, value : str, ttl : u32) : bool {
+  ; In spec: write to .t27/cache/index.json
+  ; key -> {value, ttl, created_at, accessed_count = 0}
+  ; In execution layer: actual JSON file operations
+  var stored : bool = true;  ; spec placeholder
+  return stored;
+}
+
+; Increment access count for cache key
+pub fn touch_cache(key : str) : bool {
+  ; In spec: increment accessed_count, update last_accessed timestamp
+  ; in .t27/cache/index.json
+  var touched : bool = true;  ; spec placeholder
+  return touched;
+}
+
+; Remove expired entries from cache
+pub fn prune_cache() : u32 {
+  ; In scan .t27/cache/index.json for entries where ttl + created_at < now
+  ; Remove those entries
+  ; Return count of entries removed
+  var removed_count : u32 = 0;  ; spec placeholder
+  return removed_count;
+}
+
+; ── cache validity check (integrates with verify.t27) ─────────
+
+; Check if cache is valid (not corrupted, entries not expired)
+; Returns bool
+pub fn is_cache_valid() : bool {
+  ; In spec: check
+  ; 1. .t27/cache/index.json exists and is valid JSON
+  ; 2. All entries have valid keys and values
+  ; 3. No entries expired (TTL check)
+  ; 4. Cross-reference with verify.t27 results
+  var valid : bool = true;  ; spec placeholder
+  return valid;
+}
+
+; ── cache statistics ────────────────────────────────────────────
+
+; Get cache hit rate
+pub fn get_hit_rate() : f64 {
+  ; In compute: accessed_count / (accessed_count + missed_count)
+  ; Return float 0.0 to 1.0
+  var rate : f64 = 0.5;  ; spec placeholder (50% default)
+  return rate;
+}
+
+; Get most frequently accessed keys
+pub fn get_top_keys(n : u32) : [str] {
+  ; In return top n keys by accessed_count
+  ; For now: return empty list
+  var top_keys : [str] = [];  ; spec placeholder
+  return top_keys;
+}
+
+; ── CLI entry point ──────────────────────────────────────────────
+
+; Entry point when dsh-tui invokes --cache
+pub fn main() : void {
+  print("ORCA Transfer Package — Cache Manager");
+  print("======================================");
+  print("");
+
+  ; Initialize cache
+  var init_ok : bool = init_cache();
+
+  if (init_ok) {
+    print("Cache: initialized — .t27/cache ready");
+  } else {
+    print("Cache: already initialized or created directories");
+  }
+
+  ; Check validity
+  var valid : bool = is_cache_valid();
+
+  if (valid) {
+    print("Cache: valid — all entries current");
+    var hit_rate : f64 = get_hit_rate();
+    print("Cache hit rate: $hit_rate$");
+  } else {
+    print("Cache: invalid — pruning and reinitializing");
+    var pruned : u32 = prune_cache();
+    print("Cache: pruned $pruned$ expired entries");
+    ; Re-initialize
+    init_cache();
+  }
+
+  print("");
+  print("Usage: cache get $key$  # retrieve cached value");
+  print("       cache set $key$ $value$ $ttl$  # store value");
+  print("       cache prune  # remove expired entries");
+  print("       cache stats  # show hit rate and stats");
+}
+
+; ── phi reference ────────────────────────────────────────────────
+
+pub const PHI_IDENTITY : str = "$phi^2 + 1/phi^2 = 3$";
+
+; Cache TTL defaults
+pub const CACHE_DEFAULT_TTL : u32 = 3600;  ; 1 hour default
+pub const CACHE_WEAK_TTL : u32 = 300;      ; 5 minutes for temp data
+pub const CACHE_STRONG_TTL : u32 = 86400;  ; 1 day for important data

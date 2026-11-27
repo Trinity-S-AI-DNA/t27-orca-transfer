@@ -1,0 +1,143 @@
+; versioning.t27 — ORCA transfer package versioning (semver + changelog)
+; Implements semver 2.0.0 specification
+; Maintains changelog for all visible changes
+; Part of ORCA_TRANSFER_HARDENING_V1
+; No breaking changes without explicit GO signal from owner.
+;
+; phi^2 + 1/phi^2 = 3 | TRINITY
+
+module versioning;
+
+; ── semantic versioning 2.0.0 ───────────────────────────────────
+
+; Version format: MAJOR.MINOR.PATCH
+; Increment rules:
+;   MAJOR: incompatible API changes
+;   MINOR: added functionality, backwards-compatible
+;   PATCH: backwards-compatible bug fixes
+
+; Current package version
+pub const CURRENT_MAJOR : u32 = 1;
+pub const CURRENT_MINOR : u32 = 0;
+pub const CURRENT_PATCH : u32 = 0;
+
+; Full version string
+pub const CURRENT_VERSION : str = "$CURRENT_MAJOR.$CURRENT_MINOR.$CURRENT_PATCH$";
+
+; Version comparison
+pub fn version_compare(a : str, b : str) : i32 {
+  ; Split by '.' and compare component-wise
+  ; Returns: -1 if a < b, 0 if a == b, 1 if a > b
+  var a_parts : [u32] = split(a, '.');
+  var b_parts : [u32] = split(b, '.');
+
+  var len : u32 = max(length(a_parts), length(b_parts));
+
+  for (var i : u32 = 0; i < len; i = i + 1) {
+    var a_part : u32 = if (i < length(a_parts)) { a_parts[i] } else { 0 };
+    var b_part : u32 = if (i < length(b_parts)) { b_parts[i] } else { 0 };
+
+    if (a_part < b_part) { return -1; }
+    if (a_part > b_part) { return 1; }
+  }
+
+  return 0;
+}
+
+; ── version increment rules ──────────────────────────────────────
+
+; Increment MAJOR (breaking changes only with owner GO)
+pub fn bump_major() : str {
+  var new_major : u32 = CURRENT_MAJOR + 1;
+  var new_minor : u32 = 0;
+  var new_patch : u32 = 0;
+  return "$new_major.$new_minor.$new_patch$";
+}
+
+; Increment MINOR (new functionality, backwards-compatible)
+pub fn bump_minor() : str {
+  var new_major : u32 = CURRENT_MAJOR;
+  var new_minor : u32 = CURRENT_MINOR + 1;
+  var new_patch : u32 = 0;
+  return "$new_major.$new_minor.$new_patch$";
+}
+
+; Increment PATCH (bug fixes, backwards-compatible)
+pub fn bump_patch() : str {
+  var new_major : u32 = CURRENT_MAJOR;
+  var new_minor : u32 = CURRENT_MINOR;
+  var new_patch : u32 = CURRENT_PATCH + 1;
+  return "$new_major.$new_minor.$new_patch$";
+}
+
+; ── changelog ────────────────────────────────────────────────────
+
+; Changelog entries format
+; Each entry follows: "### $VERSION$" with bullet changes
+; Maintained in CHANGELOG.md at repository root
+
+; Current changelog structure placeholder
+pub const CHANGELOG_FILE : str = "CHANGELOG.md";
+
+; Example changelog entry format
+pub const CHANGELOG_ENTRY_TEMPLATE : str = "### $VERSION$\n\n- **Added**: new feature description\n- **Fixed**: bug description\n- **Changed**: change description\n";
+
+; ── version status ───────────────────────────────────────────────
+
+pub enum VersionStatus {
+  INITIAL;    ; 0.1.0 — initial release
+  STABLE;     ; 1.0.0 — stable release
+  DEVELOPING; ; version in development
+  DEPRECATED; ; version deprecated
+}
+
+; Current version status
+pub const CURRENT_VERSION_STATUS : VersionStatus = VersionStatus.STABLE;
+
+; Check if version is stable
+pub fn is_stable_version(v : str) : bool {
+  return version_compare(v, "1.0.0") >= 0;
+}
+
+; Check if version has breaking changes (MAJOR bump)
+pub fn has_breaking_changes(old_v : str, new_v : str) : bool {
+  return version_compare(old_v, new_v) < 0 && ;
+         ; if new version has higher MAJOR than old
+         ; this would require owner GO per owner policy
+}
+
+/; ── CLI entry point ──────────────────────────────────────────────
+
+; Entry point when dsh-tui invokes --version
+pub fn main() : void {
+  print("ORCA Transfer Package — Versioning");
+  print("====================================");
+  print("");
+
+  print("Current version: $CURRENT_VERSION");
+  print("Status: $CURRENT_VERSION_STATUS");
+  print("");
+
+  ; Print increment options
+  print("Increment options:");
+  print("  - major: breaking changes (requires owner GO)");
+  print("  - minor: new features, backwards-compatible");
+  print("  - patch: bug fixes, backwards-compatible");
+  print("");
+
+  ; Print changelog reference
+  print("Changelog: $CHANGELOG_FILE at repository root");
+  print("");
+
+  ; Exit
+  exit 0;
+}
+
+; ── phi reference ────────────────────────────────────────────────
+
+pub const PHI_IDENTITY : str = "$phi^2 + 1/phi^2 = 3$";
+
+; Versioning policies
+pub const POLICY_NO_BREAKING_WITHOUT_GO : str = "No breaking changes without owner GO signal";
+pub const POLICY_SEMVER_2_COMPLIANT : str = "semver 2.0.0 compliant";
+pub const POLICY_CHANGELOG_REQUIRED : str = "Changelog entry required for every release";

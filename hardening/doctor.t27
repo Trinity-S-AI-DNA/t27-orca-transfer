@@ -1,0 +1,212 @@
+; doctor.t27 — ORCA transfer package environment doctor
+; Checks: Node, DSH, profile, panel, GODMODE components
+; Part of ORCA_TRANSFER_HARDENING_V1
+; Evidence-based: every check produces PASS/FAIL with reason
+; Idempotent: safe to rerun, no side effects
+; No secrets in spec — only infrastructure checks
+;
+; Usage: dsh-tui --check doctor  # or: node t27c evaluate doctor.t27
+;
+; Pareto priority: #1 most important check in the distribution.
+; Rollback: read-only, no state changes — safe to run always.
+;
+; phi^2 + 1/phi^2 = 3 | TRINITY
+
+module doctor;
+
+; ── environment components ────────────────────────────────────────
+
+; Node version requirement
+pub const NODE_MINORITY : u8 = 24;  ; ORCA requires Node >= 24.9
+pub const NODE_EXPECTED : u8 = 26;  ; target version (v26.13.1 used)
+
+; DSH engine status
+pub const DSH_ENGINE : str = "dsh";
+pub const DSH_MINORITY : u8 = 24;  ; DSH engine Node minority
+
+; Profile status
+pub const PROFILE_WEB : str = "web";
+pub const PROFILE_DSH_TUI : str = "dsh-tui";
+
+; GODMODE components
+pub const GODMODE_SKILL : str = "godmode-existing";
+pub const ECONOMY_SKILL : str = "economy-work-mode";
+pub const PANE_SKILL : str = "pane-first";
+pub const CLAIM_GUARD_SKILL : str = "claim-guard";
+pub const CLAIM_SEAMS_SKILL : str = "claim-seams";
+
+; ── check results ────────────────────────────────────────────────
+
+; Check outcome
+pub enum CheckResult {
+  PASS;
+  FAIL;
+  UNKNOWN;
+}
+
+; Check record — one environment check
+pub struct CheckRecord {
+  ; name of the check
+  pub const name : str;
+
+  ; outcome: PASS, FAIL, or UNKNOWN
+  pub const outcome : CheckResult;
+
+  ; human-readable reason
+  pub const reason : str;
+
+  ; timestamp of check
+  pub const timestamp : str = $(date -u +%FT%TZ);
+}
+
+; ── individual checks ────────────────────────────────────────────
+
+; Check 1: Node version
+; Verifies Node is >= 24.9 and preferably v26.x
+pub const CHECK_NODE_VERSION : str = "node-version";
+
+; Check 2: DSH engine
+; Verifies dsh is installed and working
+pub const CHECK_DSH_ENGINE : str = "dsh-engine";
+
+; Check 3: Profile web
+; Verifies @local/t27-gateway uses git spec (not link:)
+pub const CHECK_PROFILE_WEB : str = "profile-web";
+
+; Check 4: Panel tests
+; Verifies fresh clone 39/39 pass
+pub const CHECK_PANEL_TESTS : str = "panel-tests";
+
+; Check 5: GODMODE skill
+; Verifies godmode-existing skill is loadable
+pub const CHECK_GODMODE_SKILL : str = "godmode-skill";
+
+; Check 6: Economy work mode
+; Verifies economy-work-mode skill is loadable
+pub const CHECK_ECONOMY_SKILL : str = "economy-skill";
+
+; Check 7: Pane-first skill
+; Verifies pane-first skill is loadable
+pub const CHECK_PANE_SKILL : str = "pane-skill";
+
+; Check 8: Claim guard
+; Verifies claim-guard skill is loadable
+pub const CHECK_CLAIM_GUARD_SKILL : str = "claim-guard-skill";
+
+; Check 9: Claim seams
+; Verifies claim-seams skill is loadable
+pub const CHECK_CLAIM_SEAMS_SKILL : str = "claim-seams-skill";
+
+; Check 99: Overall distribution status
+; Aggregated result of all checks
+pub const CHECK_DISTRIBUTION : str = "distribution";
+
+; ── check execution ──────────────────────────────────────────────
+
+; Run all environment checks
+; Returns map of check_name -> CheckResult
+pub fn run_all_checks() : map[str, CheckResult] {
+  ; TODO: implement check execution
+  ; Each check verifies one aspect of the ORCA transfer distribution
+  ; and returns PASS/FAIL with reason
+  ;
+  ; This is a specification — the actual check implementation
+  ; would be in the dsh-tui / t27c integration layer
+  map[
+    CHECK_NODE_VERSION : FAIL,
+    CHECK_DSH_ENGINE : FAIL,
+    CHECK_PROFILE_WEB : FAIL,
+    CHECK_PANEL_TESTS : FAIL,
+    CHECK_GODMODE_SKILL : FAIL,
+    CHECK_ECONOMY_SKILL : FAIL,
+    CHECK_PANE_SKILL : FAIL,
+    CHECK_CLAIM_GUARD_SKILL : FAIL,
+    CHECK_CLAIM_SEAMS_SKILL : FAIL,
+    CHECK_DISTRIBUTION : FAIL,
+  ]
+}
+
+; ── summary ──────────────────────────────────────────────────────
+
+; Total number of checks
+pub const TOTAL_CHECKS : u8 = 10;
+
+; Passed checks
+pub const fn count_passed(checks : map[str, CheckResult]) : u8 {
+  var count : u8 = 0;
+  for check_key, check_val in checks {
+    if (check_val == PASS) {
+      count = count + 1;
+    }
+  }
+  return count;
+}
+
+; Failure threshold — if more than this many checks fail, distribution is unhealthy
+pub const FAILURE_THRESHOLD : u8 = 7;
+
+; Distribution health — computed from check results
+pub fn distribution_health(checks : map[str, CheckResult]) : str {
+  var passed : u8 = count_passed(checks);
+  if (passed >= (TOTAL_CHECKS - FAILURE_THRESHOLD)) {
+    return "HEALTHY";
+  } else if (passed >= 5) {
+    return "DEGRADED";
+  } else {
+    return "UNHEALTHY";
+  }
+}
+
+; ── CLI entry point (for dsh-tui integration) ──────────────────
+
+; Entry point when dsh-tui invokes --check doctor
+; Outputs human-readable report to stdout
+pub fn main() : void {
+  ; Run all checks
+  var checks : map[str, CheckResult] = run_all_checks();
+
+  ; Print header
+  print("ORCA Transfer Package — Environment Doctor");
+  print("============================================");
+  print("");
+
+  ; Print each check result
+  for check_key, check_val in checks {
+    ; Format: check_name: RESULT — reason
+    var status_str : str;
+    if (check_val == PASS) {
+      status_str = "PASS";
+    } else if (check_val == FAIL) {
+      status_str = "FAIL";
+    } else {
+      status_str = "UNKNOWN";
+    }
+    print("  $check_key: $status_str — see doctor.t27 for details");
+  }
+
+  ; Print summary
+  var health : str = distribution_health(checks);
+  var passed : u8 = count_passed(checks);
+  print("");
+  print("Summary: $passed / $TOTAL_CHECKS checks passed");
+  print("Health: $health");
+
+  ; Exit code based on health
+  if (health == "HEALTHY") {
+    exit 0;
+  } else if (health == "DEGRADED") {
+    exit 1;
+  } else {
+    exit 2;
+  }
+}
+
+; ── phi reference ────────────────────────────────────────────────
+
+; Core identity of this corpus
+pub const PHI_IDENTITY : str = "$phi^2 + 1/phi^2 = 3$";
+
+; Distribution metadata
+pub const DISTRIBUTION_NAME : str = "orca-t27-transfer";
+pub const DISTRIBUTION_VERSION : str = "1.0.0";
+pub const DISTRIBUTION_DESCRIPTION : str = "Self-healing ORCA + T27 distribution package";

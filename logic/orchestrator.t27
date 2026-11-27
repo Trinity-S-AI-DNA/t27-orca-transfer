@@ -1,0 +1,186 @@
+; orchestrator.t27 — ORCA transfer package orchestrator supervision
+; Supervises: agent worktrees, task lifecycle, GODMODE state
+; Part of T27_LOGIC_SOURCE_OF_TRUTH_V1
+; Idempotent: safe to rerun, no side effects on rerun
+; Evidence-based: every supervision action produces observable result.
+;
+; phi^2 + 1/phi^2 = 3 | TRINITY
+
+module orchestrator;
+
+; ── supervisor state ────────────────────────────────────────────
+
+; Agent worktree states
+pub enum WorktreeState {
+  IDLE;         ; agent is idle, no active tasks
+  WORKING;      ; agent is working on tasks
+  BLOCKED;      ; agent is blocked — waiting for input/gate
+  DONE;         ; agent completed all tasks
+  ERROR;        ; agent encountered error
+}
+
+; Current worktree state
+pub var current_worktree_state : WorktreeState = IDLE;
+
+; Active tasks count
+pub var active_tasks : u32 = 0;
+
+; Maximum concurrent tasks
+pub const MAX_CONCURRENT_TASKS : u32 = 3;
+
+; ── worktree supervision ────────────────────────────────────────
+
+; Supervise a worktree — check state, update status
+; Returns worktree state
+pub fn supervise_worktree(worktree_path : str) : WorktreeState {
+  ; In spec: check if worktree has active tasks,
+  ; check for REPORT.md, check for blockers,
+  ; return appropriate state
+  var state : WorktreeState = IDLE;  ; spec placeholder
+  return state;
+}
+
+; Update worktree state after task completion
+; New state after task finishes
+pub fn update_worktree_state_after_task(task_id : str) : void {
+  ; In spec: decrement active_tasks,
+  ; check if all tasks done, update current_worktree_state
+  ; In execution layer: actual state management
+}
+
+; Check if worktree can start new task
+; Returns bool — can start or not
+pub fn can_start_task() : bool {
+  ; In spec: check active_tasks < MAX_CONCURRENT_TASKS
+  ; and current_worktree_state == IDLE or WORKING
+  var can : bool = true;  ; spec placeholder
+  return can;
+}
+
+; ── GODMODE state supervision ──────────────────────────────────
+
+; Supervise GODMODE skill state
+; Returns GODMODE component statuses
+pub fn supervise_godmode_components() : map[str, bool] {
+  ; In spec: check load status of each GODMODE skill:
+  ; - godmode-existing
+  ; - economy-work-mode
+  ; - pane-first
+  ; - claim-guard
+  ; - claim-seams
+  var statuses : map[str, bool] = map{};
+  statuses["godmode-existing"] = true;   ; spec placeholder
+  statuses["economy-work-mode"] = true;  ; spec placeholder
+  statuses["pane-first"] = true;         ; spec placeholder
+  statuses["claim-guard"] = true;        ; spec placeholder
+  statuses["claim-seams"] = true;        ; spec placeholder
+  return statuses;
+}
+
+; Check if all GODMODE components are healthy
+pub fn godmode_healthy() : bool {
+  var statuses : map[str, bool] = supervise_godmode_components();
+  for (_key, healthy) in statuses {
+    if (!healthy) { return false; }
+  }
+  return true;
+}
+
+; ── idle detection ──────────────────────────────────────────────
+
+; Detect if agent has been idle too long
+; Idle threshold (seconds)
+pub const IDLE_THRESHOLD_SECONDS : u32 = 300;  ; 5 minutes
+
+; Check if agent is idle
+pub fn is_agent_idle() : bool {
+  ; In spec: check time since last activity
+  ; Compare against IDLE_THRESHOLD_SECONDS
+  var idle : bool = false;  ; spec placeholder
+  return idle;
+}
+
+; Reset idle timer (call on any activity)
+pub fn reset_idle_timer() : void {
+  ; In spec: reset the idle timer timestamp
+  ; In execution layer: actual timestamp management
+}
+
+; ── resume supervision ──────────────────────────────────────────
+
+; Check if worktree can resume from previous state
+pub fn can_resume() : bool {
+  ; In spec: check
+  ; 1. current_worktree_state != ERROR
+  ; 2. No pending blockers
+  ; 3. Cache state is valid (integrate with cache.t27)
+  ; 4. verify.t27 passes
+  var can_resume : bool = true;  ; spec placeholder
+  return can_resume;
+}
+
+; ── resume from previous state ──────────────────────────────────
+
+; Resume agent work from last saved state
+; Returns bool — success or failure
+pub fn resume_work() : bool {
+  ; Phase 1: Check can_resume()
+  ; Phase 2: Restore state from .t27/state/ directory
+  ; Phase 3: Refresh cache (integrate with cache.t27)
+  ; Phase 4: Re-activate GODMODE components
+  ; Phase 5: Return to WORKING state
+  var success : bool = true;  ; spec placeholder
+  return success;
+}
+
+; ── CLI entry point ──────────────────────────────────────────────
+
+; Entry point for orchestrator supervision
+pub fn main() : void {
+  print("ORCA Transfer Package — Orchestrator Supervision");
+  print("================================================");
+  print("");
+
+  ; Supervise current worktree
+  var state : WorktreeState = supervise_worktree(".");
+
+  ; Print state
+  var state_str : str;
+  if (state == WorktreeState.IDLE) {
+    state_str = "IDLE";
+  } else if (state == WorktreeState.WORKING) {
+    state_str = "WORKING";
+  } else if (state == WorktreeState.BLOCKED) {
+    state_str = "BLOCKED";
+  } else if (state == WorktreeState.DONE) {
+    state_str = "DONE";
+  } else if (state == WorktreeState.ERROR) {
+    state_str = "ERROR";
+  }
+  print("Worktree state: $state_str");
+
+  ; Print GODMODE health
+  var godmode_healthy : bool = godmode_healthy();
+  print("GODMODE healthy: $godmode_healthy$");
+
+  ; Check idle
+  var is_idle : bool = is_agent_idle();
+  print("Agent idle: $is_idle$");
+
+  ; Print active tasks
+  print("Active tasks: $active_tasks$ / $MAX_CONCURRENT_TASKS$");
+
+  print("");
+  print("Usage: orchestrator supervise  # supervise worktree");
+  print("       orchestrator resume    # resume from last state");
+  print("       orchestrator idle      # check idle status");
+}
+
+; ── phi reference ────────────────────────────────────────────────
+
+pub const PHI_IDENTITY : str = "$phi^2 + 1/phi^2 = 3$";
+
+; Supervision policies
+pub const POLICY_IDLE_THRESHOLD : u32 = 300;  ; 5 minutes
+pub const POLICY_MAX_CONCURRENT : u32 = 3;
+pub const POLICY_RESET_IDLE_ON_ACTIVITY : bool = true;

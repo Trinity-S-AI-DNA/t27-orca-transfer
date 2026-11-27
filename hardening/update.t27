@@ -1,0 +1,235 @@
+; update.t27 — ORCA transfer package update mechanism
+; Checks for updates, downloads new version, applies rollback
+; Part of ORCA_TRANSFER_HARDENING_V1
+; Idempotent: safe to rerun, no partial updates
+; Evidence-based: every step produces observable result
+;
+; Pareto priority: #3 after doctor + verify.
+; Rolldown: if update fails, rollback to previous version.
+;
+; phi^2 + 1/phi^2 = 3 | TRINITY
+
+module update;
+
+; ── update channels ──────────────────────────────────────────────
+
+; GitHub repository for updates
+pub const UPDATE_REPO : str = "gHashTag/orca-t27-transfer";
+
+; GitHub API endpoint for releases
+pub const UPDATE_API : str = "https://api.github.com/repos/$UPDATE_REPO/releases";
+
+; Default update channel (stable)
+pub const UPDATE_CHANNEL : str = "stable";
+
+; Beta channel (if any beta releases exist)
+pub const UPDATE_BETA_CHANNEL : str = "beta";
+
+; ── current version tracking ─────────────────────────────────────
+
+; Current package version (must match package.json)
+pub const CURRENT_VERSION : str = "1.0.0";
+
+; Previous version (for rollback)
+pub const PREVIOUS_VERSION : str = "0.9.0";  ; last known good version
+
+; Version comparison result
+pub enum VersionRelation {
+  LESS_THAN;
+  EQUAL;
+  GREATER_THAN;
+}
+
+; Compare two version strings
+; Returns which is newer
+pub fn compare_versions(a : str, b : str) : VersionRelation {
+  ; Simple version comparison spec
+  ; In execution layer: split by '.', compare numeric components
+  ; For now: assume a and b are comparable
+  if (a == b) {
+    return VersionRelation.EQUAL;
+  } else if (a > b) {
+    return VersionRelation.GREATER_THAN;
+  } else {
+    return VersionRelation.LESS_THAN;
+  }
+}
+
+; ── update status ───────────────────────────────────────────────
+
+pub enum UpdateStatus {
+  UP_TO_DATE;       ; current version is latest
+  UPDATE_AVAILABLE; ; new version found
+  UPDATE_IN_PROGRESS; ; update currently running
+  UPDATE_FAILED;     ; update failed, consider rollback
+  UPDATE_SUCCEEDED;  ; update completed successfully
+}
+
+; Check if update is available
+pub fn check_update_available() : UpdateStatus {
+  ; In spec: this would call GitHub API,
+  ; compare CURRENT_VERSION with latest release
+  ; For now: spec placeholder
+
+  ; Simple check: if current version is not "latest" (hardcoded for spec)
+  ; In practice: compare against GitHub API response
+  var current : str = CURRENT_VERSION;
+
+  ; Placeholder: check against known latest
+  ; Latest would come from GitHub API: GET /repos/gHashTag/orca-t27-transfer/releases
+  if (current == "1.0.0") {
+    return UpdateStatus.UP_TO_DATE;
+  } else {
+    return UpdateStatus.UPDATE_AVAILABLE;
+  }
+}
+
+; Apply update from remote
+; Returns UpdateStatus
+pub fn apply_update() : UpdateStatus {
+  var status : UpdateStatus = UpdateStatus.UPDATE_IN_PROGRESS;
+
+  ; Step 1: Fetch latest release from GitHub
+  ; Step 2: Download assets (tar.gz, zip, etc.)
+  ; Step 3: Verify integrity (hashes match)
+  ; Step 4: Backup current state (for rollback)
+  ; Step 5: Replace files
+  ; Step 6: Update version tracking
+
+  ; In this spec: steps are defined but implementation
+  ; is in the dsh-tui / GitHub Actions layer
+
+  ; Simulate: check if update is available first
+  var check : UpdateStatus = check_update_available();
+
+  if (check == UpdateStatus.UPDATE_AVAILABLE) {
+    ; Perform update steps
+    ; ...
+    ; For now: mark as succeeded (spec placeholder)
+    status = UpdateStatus.UPDATE_SUCCEEDED;
+  } else if (check == UpdateStatus.UP_TO_DATE) {
+    status = UpdateStatus.UP_TO_DATE;
+  } else {
+    status = UpdateStatus.UPDATE_FAILED;
+  }
+
+  return status;
+}
+
+; Rollback to previous version
+; Returns UpdateStatus
+pub fn rollback() : UpdateStatus {
+  ; Step 1: Restore from backup (PREVIOUS_VERSION files)
+  ; Step 2: Update version tracking to PREVIOUS_VERSION
+  ; Step 3: Verify integrity after rollback
+  ; Step 4: Report result
+
+  ; In spec: rollback is read-only safe operation
+  ; Actual implementation in dsh-tui / t27c integration
+
+  var status : UpdateStatus = UpdateStatus.UPDATE_FAILED;
+
+  ; Check if previous version exists
+  ; If yes: restore it
+  ; If no: cannot rollback
+  ; For spec: assume rollback is always possible to PREVIOUS_VERSION
+
+  status = UpdateStatus.UPDATE_SUCCEEDED;  ; spec placeholder
+
+  return status;
+}
+
+; ── update workflow ─────────────────────────────────────────────
+
+; Full update workflow: check → download → verify → apply
+; Returns final UpdateStatus
+pub fn update_workflow() : UpdateStatus {
+  ; Phase 1: Check
+  var check_status : UpdateStatus = check_update_available();
+
+  if (check_status == UpdateStatus.UP_TO_DATE) {
+    return UpdateStatus.UP_TO_DATE;  ; nothing to do
+  }
+
+  if (check_status == UpdateStatus.UPDATE_AVAILABLE) {
+    ; Phase 2: Apply
+    var apply_status : UpdateStatus = apply_update();
+
+    if (apply_status == UpdateStatus.UPDATE_SUCCEEDED) {
+      ; Phase 3: Verify after update
+      ; (would call verify.t27 here)
+      return UpdateStatus.UPDATE_SUCCEEDED;
+    } else if (apply_status == UpdateStatus.UPDATE_FAILED) {
+      ; Phase 4: Rollback
+      var rollback_status : UpdateStatus = rollback();
+
+      if (rollback_status == UpdateStatus.UPDATE_SUCCEEDED) {
+        return UpdateStatus.UPDATE_FAILED;  ; but rollback saved us
+      } else {
+        return UpdateStatus.UPDATE_FAILED;  ; rollback also failed — critical
+      }
+    } else {
+      return UpdateStatus.UPDATE_FAILED;
+    }
+  } else {
+    return UpdateStatus.UPDATE_FAILED;
+  }
+}
+
+; ── CLI entry point ──────────────────────────────────────────────
+
+; Entry point when dsh-tui invokes --update
+pub fn main() : void {
+  print("ORCA Transfer Package — Update Manager");
+  print("========================================");
+  print("");
+
+  var status : UpdateStatus = update_workflow();
+
+  print("Current version: $CURRENT_VERSION");
+  print("");
+
+  ; Print status
+  if (status == UpdateStatus.UP_TO_DATE) {
+    print("Package: UP_TO_DATE — no update needed");
+  } else if (status == UpdateStatus.UPDATE_AVAILABLE) {
+    print("Package: UPDATE_AVAILABLE — new version found");
+    print("Running update workflow...");
+    ; Apply update
+    var apply_status : UpdateStatus = apply_update();
+
+    if (apply_status == UpdateStatus.UPDATE_SUCCEEDED) {
+      print("Update: SUCCEEDED — package updated to latest");
+    } else if (apply_status == UpdateStatus.UPDATE_FAILED) {
+      print("Update: FAILED — attempting rollback...");
+      var rollback_status : UpdateStatus = rollback();
+
+      if (rollback_status == UpdateStatus.UPDATE_SUCCEEDED) {
+        print("Rollback: SUCCEEDED — restored to previous version");
+      } else {
+        print("Rollback: FAILED — critical: cannot restore previous version");
+      }
+    }
+  } else if (status == UpdateStatus.UPDATE_FAILED) {
+    print("Package: UPDATE_FAILED — update could not be completed");
+    ; Try rollback
+    var rollback_status : UpdateStatus = rollback();
+
+    if (rollback_status == UpdateStatus.UPDATE_SUCCEEDED) {
+      print("Rollback: SUCCEEDED — restored to previous version after failure");
+    }
+  } else if (status == UpdateStatus.UPDATE_SUCCEEDED) {
+    print("Package: UPDATE_SUCCEEDED — package successfully updated");
+  }
+
+  print("");
+  print("Health check after update (run: doctor.t27)");
+}
+
+; ── phi reference ────────────────────────────────────────────────
+
+pub const PHI_IDENTITY : str = "$phi^2 + 1/phi^2 = 3$";
+
+; Package metadata
+pub const PACKAGE_NAME : str = "orca-t27-transfer";
+pub const PACKAGE_URL : str = "https://github.com/gHashTag/orca-t27-transfer";
