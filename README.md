@@ -13,6 +13,21 @@
 
 ---
 
+## Presentation
+
+**`presentation/ECSM_KV_cache_E2E_verified.pptx`** — 10-слайдовая презентация проекта (RU):
+
+1. Титул — ECSM для KV-cache, E2E Verified
+2. Результат: 28/28 Zig, 28/28 Icarus bit-exact, 2293 LCs Yosys, 100% conformance
+3. Пайплайн верификации: .t27 → t27c → Verilog → Icarus → Yosys → Evidence
+4. Что было сломано и как починили (abyte, layer_norm, winner-pos3, arity)
+5. ECSM universal enabler — 7 доменов, kv_control.ecsm.t27 (PR #14335)
+6. Evidence chain — M4+S5, E1–E8, Seal E7, SHA256SUMS ledger
+7. Интеграция — 5 репо submodule + t27-agents-harness
+8. Остался один пункт: PnR (toolchain готов, план из 4 шагов)
+9. Honest status — Verified vs Open, без зелёной лжи
+10. Closing — контакты и репозитории
+
 ## One-line thesis
 
 A spec-first, verification-first path from trained models to low-precision
