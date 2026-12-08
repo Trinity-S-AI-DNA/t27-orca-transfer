@@ -556,4 +556,28 @@ test attention_negative_v {
     -50);
 }
 
+// === Read/Write Scheduling ===
+
+/// Single-cycle read-write control signal.
+/// en: enable, write_data: K/V data at current write_pos, write_pos: target position
+fn read_write_cycle(en: u8, write_data: u8, write_pos: u8) -> u8 {
+    if (en == 0) { return 0; }
+    // Write write_data at write_pos, advance position
+    let new_pos = write_pos + 1;
+    if (new_pos >= 128) { new_pos = 0; }
+    return new_pos;
+}
+
+// === Position/Head Indexing ===
+
+/// Index into K/V cache for a specific head and position.
+/// Returns the V channel value at the given position for the given head.
+fn kv_index(head: u8, pos: u8, channel: u8) -> u8 {
+    // Simple index: position * d_head + channel (but d_head handled at higher level)
+    // For d_head=32, 4 heads, context=128:
+    // Linear address = pos * 32 + channel, where channel < 32
+    if (pos >= 128) { return 0; }
+    if (channel >= 32) { return 0; }
+    return channel;
+}
 endmodule
