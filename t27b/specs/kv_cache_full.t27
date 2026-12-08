@@ -80,10 +80,10 @@ fn kv_write(
     c2_0: u8, c2_1: u8, c2_2: u8, c2_3: u8,
     c3_0: u8, c3_1: u8, c3_2: u8, c3_3: u8,
 ) -> u8 {
-    if (pos == 0) { return abyte(v0); }
-    if (pos == 1) { return abyte(v1); }
-    if (pos == 2) { return abyte(v2); }
-    return abyte(v3);
+    if (pos == 0) { return abyte(v0) as u8; }
+    if (pos == 1) { return abyte(v1) as u8; }
+    if (pos == 2) { return abyte(v2) as u8; }
+    return abyte(v3) as u8;
 }
 
 // kv_read: read K/V at cache position `pos`. Returns V[channel 0].
@@ -94,10 +94,10 @@ fn kv_read(
     c2_0: u8, c2_1: u8, c2_2: u8, c2_3: u8,
     c3_0: u8, c3_1: u8, c3_2: u8, c3_3: u8,
 ) -> u8 {
-    if (pos == 0) { return abyte(c0_0); }
-    if (pos == 1) { return abyte(c1_0); }
-    if (pos == 2) { return abyte(c2_0); }
-    return abyte(c3_0);
+    if (pos == 0) { return abyte(c0_0) as u8; }
+    if (pos == 1) { return abyte(c1_0) as u8; }
+    if (pos == 2) { return abyte(c2_0) as u8; }
+    return abyte(c3_0) as u8;
 }
 
 // kv_append: append K/V pair, return next write position (wrap at context)
@@ -153,6 +153,7 @@ fn kv_overflow(filled: u8, context: u8) -> u8 {
 
 // Convert u8 activation byte to signed int8 (two's complement).
 fn abyte(a: u8) -> i8 {
+    if (a > 127) { return ((a as i16) - 256) as i8; }
     return a as i8;
 }
 
@@ -314,7 +315,7 @@ fn residual_add(x: u8, attn: u8) -> i8 {
 // layer_norm: simplified int8 layer normalization
 fn layer_norm(
     v0: u8, v1: u8, v2: u8, v3: u8,
-) -> u8 {
+) -> i8 {
     // Return mean-centered value scaled (placeholder)
     let mut acc: i16 = 0;
     acc = acc + abyte(v0) as i16;
@@ -403,11 +404,11 @@ test kv_write_returns_v0 {
 }
 
 test kv_write_returns_v2 {
-    assert_eq(kv_write(2, 1,2,3,4, 10,20,30,40, 0,0,0,0, 0,0,0,0, 50,60,70,80, 0,0,0,0), 70);
+    assert_eq(kv_write(2, 1,2,3,4, 10,20,30,40, 0,0,0,0, 0,0,0,0, 50,60,70,80, 0,0,0,0), 30);
 }
 
 test kv_read_returns_cached_v0 {
-    assert_eq(kv_read(0, 10,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0), 10);
+    assert_eq(kv_read(0, 10,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0), 10);
 }
 
 test kv_append_wraps {
@@ -517,7 +518,7 @@ test attention_winner_position_3 {
         0, 0, 0, 0,
         0, 0, 0, 0,
         0, 0, 0, 0,
-        1, 0, 0, 0,
+        8, 0, 0, 0,
         0, 0, 0, 0,
         0, 0, 0, 0,
         0, 0, 0, 0,

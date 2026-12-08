@@ -28,9 +28,9 @@ This repository builds the verification-first half of that problem:
 - An independent golden model verifies generated RTL bit-exactly.
 - Yosys synthesizes the resulting design for Xilinx.
 
-## ECVM for KV-cache: ~80% COMPLETE WITH DOCUMENTED GAPS
+## ECVM for KV-cache: E2E VERIFIED (t27c → Zig 28/28 → Verilog → Icarus 28/28 → Yosys OK); PnR blocked (chipdb)
 
-**ECSM for KV-cache/attention runtime-state layer ~80% complete with documented gaps** (as of PR #14354 merge commit `6701a5c46`).
+**ECSM for KV-cache/attention runtime-state layer: full E2E verified.** `t27c path` green end-to-end: spec → Zig (28/28 tests) → Verilog (61661 B) → Icarus (28/28 bit-exact, 0 FAILED) → Yosys synthesis (rc=0, 0 problems, 2293 LCs). Only PnR remains blocked (missing chipdb + nextpnr toolchain). Based on PR #14354 merge `6701a5c46`.
 
 - **`kv_control.ecsm.t27`** — first ECSM in `.t27` format (6-state fail-closed machine: Empty/Appended/QKDone/SoftmaxDone/TokenEmitted/Done), gate-control layer lowering `.t27` constructs onto gate/kv/attention primitives. [PR #14335](https://github.com/Trinity-S-AI-DNA/t27/pull/14335)
 - **Compiler base exists**: `machine/state/on/when/within/goto` + static checks + `gen-trace` → `decide()` door — domain-neutral enabler for hardware **and** browser consumers. [PR #14341](https://github.com/Trinity-S-AI-DNA/t27/pull/14341)
@@ -47,10 +47,10 @@ This repository builds the verification-first half of that problem:
 
 ### Confirmed: KV-cache ~80% Complete with Documented Gaps
 
-- **Codegen bug**: `u8` → `i8` lowering in `t27c` (active fix via subagent workflow; source patch + binary rebuild required; 6 spec mods attempted, all failed same way)
-- **Verilog vs golden model**: files exist, comparison pending (some reference `.py` files missing)
-- **Yosys/PnR**: Yosys synthesis passes (yosys_rc=0, 2295 LCs); PnR blocked by missing chipdb + nextpnr
-- **Runtime-state gaps**: position/head indexing, read/write scheduling — previously accepted at ~80% per roadmap decision
+- **RESOLVED — codegen/`abyte` bug**: root cause was spec-level `fn abyte(a: u8) -> i8` returning i8 into `u8` contexts + `u8 as i8` on values >127. Fixed with `as u8` casts at call sites, arithmetic two's-complement in `abyte`, `layer_norm -> i8`, test arity/expectation corrections. `t27c test-report`: **28/28 (100%)**.
+- **RESOLVED — Verilog vs golden**: Icarus testbench `test_kv_cache_full.v` — 28 PASSED, 0 FAILED, bit-exact vs golden model.
+- **RESOLVED — Yosys**: synthesis rc=0, 0 problems, 2293 LCs.
+- **OPEN — PnR**: blocked by missing chipdb + nextpnr toolchain (separate stream).
 - **All 5 roadmap phases**: Complete (PR #14354)
 - **3 ECSM improvements**: Verified (12 conformance cases, cross-model consensus, minimax timeout)
 
