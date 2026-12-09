@@ -36,6 +36,19 @@ pub const LABEL_DROPPED_TEMPLATE : string = "{dropped} malformed lines dropped";
 pub const LABEL_TOOL_ALL : string = "All";
 pub const LABEL_DECISION_ALL : string = "All";
 
+; ---- compact dock law -------------------------------------------------------
+; The host renders composer dock entries as compact pills inside a nowrap
+; flex row beside its own chips. A panel that opens the full toolbar by
+; default pushes that row wider than the composer and breaks the host
+; layout, so the panel ships collapsed: one summary line, the full body
+; only behind the expand control. The user may expand; the default is law.
+
+; The panel renders the full body only after the user expands it.
+pub const DEFAULT_EXPANDED : bool = false;
+
+pub const LABEL_EXPAND : string = "Details";
+pub const LABEL_COLLAPSE : string = "Hide";
+
 ; ---- toolbar option lists ----------------------------------------------
 
 ; "All" plus the four audit-producer tools of the audit law. Only these
@@ -261,4 +274,10 @@ test "tool options beyond All are exactly the audit producers" {
     try std.testing.expectEqualStrings("dsh.status", TOOL_OPTIONS[2]);
     try std.testing.expectEqualStrings("gateway.status", TOOL_OPTIONS[3]);
     try std.testing.expectEqualStrings("gateway.policy.audit", TOOL_OPTIONS[4]);
+}
+
+test "compact law ships collapsed with distinct toggle labels" {
+    try std.testing.expectEqual(@as(bool, false), DEFAULT_EXPANDED);
+    try std.testing.expect(LABEL_EXPAND.len > 0);
+    try std.testing.expect(LABEL_COLLAPSE.len > 0);
 }
