@@ -245,32 +245,50 @@ cp /path/to/ORCA_TRANSFER/skills/godmode-existing.SKILL.md ~/.claude/skills/godm
 # Then in session: load skill godmode-existing
 ```
 
+### Optional: MoE + AUTO FREE Verification
+```bash
+# Run MoE + AUTO FREE tests (100% pass)
+t27c test-report models/tests/*.t27
+
+# Run Coder T27 sync verification
+t27c test-report logic/coder_t27_sync.t27
+```
+
 ### Optional: Update / Rollback
 ```bash
 dsh-tui --update    # check for updates, apply, rollback if needed
 dsh-tui --cache stats  # show cache hit rate
 ```
 
-## Key Capabilities
+---
 
-| Capability | Status |
-|---|---|
-| ORCA (dsh-TUI) starts on Node v26 | ✅ |
-| Panel on :3081 (39/39 tests pass) | ✅ |
-| Profile: git spec (not link:) | ✅ |
-| GODMODE composed from 11 families | ✅ |
-| All 3 owner decisions executed | ✅ |
-| doctor.t27 works (env checks) | ✅ |
-| verify.t27 works (integrity) | ✅ |
-| update.t27 works (update/rollback) | ✅ |
-| secrets-guard.t27 works (no secrets) | ✅ |
-| versioning.t27 (semver) | ✅ |
-| cache.t27 (integration) | ✅ |
-| orchestrator.t27 (supervision) | ✅ |
-| No secrets in repo | ✅ |
-| Idempotent operations | ✅ |
+**MoE + AUTO FREE Addition (new)**
 
-## Notes
+### `models` directory — MoE + AUTO FREE work products
+- **catalog/*.json**: free_models.json, local_models.json, paid_models.json (3 files)
+- **routing/*.t27**: auto_free.t27, model_fallback.t27, moe_router.t27, privacy_policy.t27 (4 files)
+- **benchmarks/*.json**: cost.json, latency.json, task_quality.json (3 files)
+- **tests/*.t27**: auto_free_selection.t27, moe_expert_match.t27, paid_call_approval.t27, privacy_local_first.t27 (4 files)
+
+### `models/t27-moe-auto-free` skill directory
+- **SKILL.md**: MoE + AUTO FREE reusable skill (2203 bytes)
+- **coder_t27_sync/SKILL.md**: Coder T27 output contract skill (2257 bytes)
+
+## Coder T27 Sync Contract
+### `logic/coder_t27_sync.t27`
+- **Purpose**: T27L machine-readable handoff and synchronization contract for Coder T27 registered in the T27B house
+- **Key invariants**: 
+  - 999 = 27 + 27*36 (capacity invariant)
+  - 36 subagents per core
+  - 27 core agents
+  - 27 houses (T27A..T27Z + T27#)
+  - Coder T27 registered as external_actor in T27B house
+  - Handoff channel: T27L
+  - Status: waiting_on_artifacts
+
+---
+
+**ORCA + T27 Transfer Package — `.t27` source-of-truth hardening enabled.**
 
 - **Node version**: Always use v26.13.1+ (Homebrew node@26). ORCA requires Node ≥24.9.
 - **Profile**: The `@local/t27-gateway` entry uses `github:gHashTag/t27-gateway-panel` (git spec), NOT `link:/path`. This is the key to portability.

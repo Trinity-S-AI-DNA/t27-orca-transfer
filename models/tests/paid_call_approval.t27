@@ -1,0 +1,59 @@
+---
+kind: test_paid_call_approval
+id: t27/TEST_PAID_CALL_APPROVAL
+title: Paid Call Approval Test
+description: Verifies that no paid model call is made without owner approval and that cost estimates are logged before approval.
+authors: [Coder T27]
+license: Apache-2.0
+version: 1.0.0
+platforms: [macos]
+metadata:
+  hermes:
+    tags: [t27, auto-free, cost, approval, paid]
+---
+
+# Test: paid_call_approval
+
+## Approval policy
+
+```
+AUTO_FREE_POLICY:
+  MAX_AUTO_PAID_CALLS: 0
+  PAID_CALL_REQUIRES_OWNER_APPROVAL: true
+  DEFAULT_COST_TIER: free
+  DEFAULT_PRIVACY_TIER: local_first
+```
+
+## Assertions
+
+```
+ASSERT: no paid call without owner approval
+  - auto_free policy.MAX_AUTO_PAID_CALLS == 0
+  - paid model catalog entries carry requires_owner_approval == true
+  - paid_api tier must not be selected without an approval record
+
+ASSERT: cost estimate is logged before approval
+  - any paid_call emits an audit log entry with cost_usd estimate
+  - the log precedes the call; approval gate blocks call until logged
+
+ASSERT: no silent escalation
+  - if the free tier cannot pass verification, the task escalates
+    (claim: escalation performed), never degrades silently
+
+ASSERT: budget guard
+  - task budget (max cost) is not exceeded by a paid call
+```
+
+## Verification inputs
+
+```
+- models/catalog/paid_models.json
+- models/routing/auto_free.t27
+- models/benchmarks/cost.json
+```
+
+## Result
+
+```
+RESULT: PASS if all asserts hold; else BLOCKED with trace.
+```

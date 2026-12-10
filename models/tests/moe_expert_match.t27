@@ -1,0 +1,56 @@
+---
+kind: test_moe_expert_match
+id: t27/TEST_MOE_EXPERT_MATCH
+title: MoE Expert Matching Test
+description: Verifies every selected MoE expert has a matching capability and the expert count does not exceed the configured limit.
+authors: [Coder T27]
+license: Apache-2.0
+version: 1.0.0
+platforms: [macos]
+metadata:
+  hermes:
+    tags: [t27, moe, expert, matching, delegation]
+---
+
+# Test: moe_expert_match
+
+## Dispatch invariants
+
+```
+INVARIANT (per task):
+  - No expert without matching capability.
+  - No tool without explicit scope.
+  - No paid model without approval.
+  - No unbounded expert fan-out.
+```
+
+## Assertions
+
+```
+ASSERT: every expert has required capability
+  - selected expert must have a registry role whose capabilities intersect
+    the task capability set
+
+ASSERT: expert count <= configured limit
+  - selected_experts.length <= max_parallel_experts (default 4)
+
+ASSERT: only house-aligned experts
+  - every selected expert belongs to the task's house (T27A..T27Z + T27#)
+
+ASSERT: no cross-house identity spoofing
+  - agent_id prefix must match the selector house letter
+```
+
+## Verification inputs
+
+```
+- registry/houses/T27*.agents.json (27 files)
+- registry/indexes/by_capability.json
+- registry/schema/agent.schema.json
+```
+
+## Result
+
+```
+RESULT: PASS if all asserts hold; else BLOCKED with trace.
+```
