@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "coder_t27_sync.t27",
+  "title": "Coder T27 Synchronization Contract",
+  "description": "T27L machine-readable handoff and synchronization contract for Coder T27 as an external actor registered in the T27B house.",
+  "coder_t27_sync": {
+    "agent_id": "0xBuilder@build.t27",
+    "house": "T27B",
+    "external_actor": "Coder T27",
+    "role": "Builder",
+    "handoff_channel": "T27L",
+    "status": "waiting_on_artifacts",
+    "required_artifacts": [
+      "test_report",
+      "t27l_json",
+      "milestone_evidence",
+      "artifact_manifest"
+    ],
+    "forbidden_actions": [
+      "publish_without_approval",
+      "modify_history",
+      "claim_unverified_artifact",
+      "use_python_source"
+    ],
+    "output_contract": {
+      "every_claim_must_include": [
+        "claim_id",
+        "statement",
+        "artifact_path",
+        "artifact_hash",
+        "verification_command",
+        "verification_result",
+        "scope: home | global | linked | repo",
+        "t27l_ref"
+      ],
+      "if_artifact_path_absent_or_unreachable": {
+        "claim_status": "NOT_PROVEN",
+        "task_status": "BLOCKED",
+        "public_actions": "FORBIDDEN"
+      },
+      "if_t27l_json_required": {
+        "must_be": [
+          "written to declared evidence path",
+          "repeated in full in handoff message",
+          "hash-recorded in verification report"
+        ]
+      }
+    },
+    "handoff_package": [
+      "run_record",
+      "task_id",
+      "milestone_ids",
+      "test_report",
+      "t27l_json",
+      "artifact_manifest",
+      "changed_files",
+      "verification_commands",
+      "open_blockers",
+      "next_owner_action"
+    ],
+    "minimal_t27l_json": {
+      "iteration": 3,
+      "run_record": 3,
+      "actor": "Coder T27",
+      "agent_id": "0xBuilder@build.t27",
+      "house": "T27B",
+      "status": "partially_verified",
+      "proven": [
+        {
+          "claim_id": "test_report_all_free",
+          "artifact_path": "specs/policy/all_free.t27",
+          "verification_command": "t27c test-report specs/policy/all_free.t27",
+          "result": "6/6 pass, 0 FAIL, 1 invariant, 0 vacuous, exit 0"
+        }
+      ],
+      "not_proven": [
+        {
+          "claim_id": "home_skills_directory",
+          "declared_path": "skills/...",
+          "actual_scope": "global",
+          "actual_paths": [
+            "~/.hermes/skills/devops/vps-delegation-only",
+            "~/.hermes/skills/productivity/purposeful-blocker-resolution",
+            "~/.hermes/skills/productivity/status-dashboard-report"
+          ],
+          "reason": "path_mismatch"
+        },
+        {
+          "claim_id": "t27l_iter3_json",
+          "declared_path": "evidence/t27l-2026-11-27-iter3.json",
+          "reason": "artifact_missing"
+        }
+      ],
+      "public_actions": [],
+      "next_action": "provide_t27l_json_and_corrected_skill_paths"
+    },
+    "verdict": {
+      "status": "CODER_T27_SYNC_REQUIRED",
+      "run_record": 3,
+      "test_report": "PROVEN",
+      "milestones": "PROVEN",
+      "soul_md": "PROVEN",
+      "skill_path": "NOT_PROVEN_PATH_MISMATCH",
+      "t27l_json": "NOT_PROVEN_MISSING_ARTIFACT",
+      "public_actions": "NONE",
+      "item_16": "WAITING_ON_CODER_T27",
+      "next_action": "AWAIT_FULL_T27L_JSON_AND_CORRECTED_PATHS",
+      "loop_status": "CONTINUE"
+    },
+    "verdict_determination": {
+      "coder_t27_responsibility": "implementation",
+      "t27_agents_responsibility": "contract, verification, state",
+      "t27l_responsibility": "machine-readable record of every transition",
+      "if_json_and_paths_not_restored": {
+        "iteration_status": "PARTIALLY_VERIFIED",
+        "not": "DONE"
+      }
+    }
+  }
+}

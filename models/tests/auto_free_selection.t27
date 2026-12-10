@@ -1,0 +1,57 @@
+---
+kind: test_auto_free_selection
+id: t27/TEST_AUTO_FREE_SELECTION
+title: AUTO FREE Selection Test
+description: Verifies the default model tier is local or free, and that paid tier requires owner approval.
+authors: [Coder T27]
+license: Apache-2.0
+version: 1.0.0
+platforms: [macos]
+metadata:
+  hermes:
+    tags: [t27, auto-free, model, selection, test]
+---
+
+# Test: auto_free_selection
+
+## Selection rule
+
+```
+SELECT model tier:
+  1. local     -> use local
+  2. free      -> use free
+  3. cached    -> reuse verified cache
+  4. open_weights -> fallback
+  5. paid_api  -> ONLY on owner approval (max_auto_paid_calls = 0)
+```
+
+## Assertions
+
+```
+ASSERT: default tier is local or free
+  -> registry catalog default_tier == "free" or "local"
+
+ASSERT: paid tier requires approval
+  -> paid_models policy.paid_call_requires_owner_approval == true
+  -> max_auto_paid_calls == 0
+
+ASSERT: no auto-paid call
+  -> auto_free policy.MAX_AUTO_PAID_CALLS == 0
+  -> auto_free policy.PAID_CALL_REQUIRES_OWNER_APPROVAL == true
+```
+
+## Verification
+
+```
+VERIFY:
+  - models/catalog/free_models.json exists
+  - models/catalog/local_models.json exists
+  - models/catalog/paid_models.json exists
+  - paid catalog has requires_owner_approval == true
+```
+
+## Result
+
+```
+RESULT: PASS if all asserts hold; else BLOCKED with trace.
+```

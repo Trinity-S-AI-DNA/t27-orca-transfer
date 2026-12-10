@@ -57,78 +57,28 @@
 - **Loading Rule**: Load before writing any public sentence carrying a number; companion to claim-guard, claim-audit-lab, anomaly-register
 - **No Detection by Source Check**: None of the 6 seam types is detectable by checking whether a number has a source — that's a separate trap
 
-### `SKILLS_SUMMARY.md` — Summary Catalog
-- **Lines**: 186 (updated with deep audit findings)
-- **Purpose**: Catalog of all 5 transfer package skills + Pareto priority ordering (1-8) + GODMODE broadcast reference + owner rules reference + no-duplicates / no-gaps verdict
-- **Pareto Priority Order** (1=most critical, 8=least):
-  1. doctor — environment doctor (most critical)
-  2. verify — integrity verifier
-  3. update — package update mechanism
-  4. secrets-guard — secret protection
-  5. CI — GitHub Actions auto-tests (out of .t27 scope, in .github/)
-  6. versioning — semver 2.0.0 + changelog
-  7. rollback — update failure recovery (in update.t27)
-  8. cache — performance optimization
-- **No Duplicates Verdict**: All 5 skills have unique purposes within transfer package; no logical duplicates
-- **No Gaps Verdict**: All required functionality covered; no gaps within transfer package scope
-- **Owner Rules Enforced**: Never commit a secret; after cloning run lefthook install; CI gitleaks job must pass; .t27-first policy; ORCA Node ≥24.9 satisfied by v26.13.1; panel 39/39 tests pass fresh clone no t27c no build step; profile git spec (not link:) = portability
+## MOE-AUTO-FREE ADDITION (additional spec)
+### `models` directory — MoE + AUTO FREE work products
+- **catalog/*.json**: free_models.json, local_models.json, paid_models.json
+- **routing/*.t27**: auto_free.t27, model_fallback.t27, moe_router.t27, privacy_policy.t27
+- **benchmarks/*.json**: cost.json, latency.json, task_quality.json
+- **tests/*.t27**: auto_free_selection.t27, moe_expert_match.t27, paid_call_approval.t27, privacy_local_first.t27
 
-## HARDENING SPECS (6 .t27 + 1 .t27 logic)
+### `models/t27-moe-auto-free` skill directory
+- **SKILL.md**: MoE + AUTO FREE reusable skill (2203 bytes)
+- **coder_t27_sync/SKILL.md**: Coder T27 output contract skill (2257 bytes)
 
-### `doctor.t27` — Environment Doctor (Pareto #1)
-- **Checks**: 10 environment checks (Node ≥24.9, DSH engine, profile git spec, panel tests 39/39, GODMODE skills ×5, economy, pane-first, claim-guard, claim-seams)
-- **Outcomes**: PASS/FAIL with reason per check
-- **Health**: HEALTHY (8-10 pass), DEGRADED (5-7 pass), UNHEALTHY (<5 pass)
-- **Exit Codes**: 0=healthy, 1=degraded, 2=unhealthy
-- **Idempotent**: safe to rerun always; read-only
-
-### `verify.t27` — Integrity Verifier (Pareto #2)
-- **Targets**: 13 required files + 5 skill files
-- **Outcomes**: INTACT (all hashes match, structure complete), CORRUPTED (some mismatches), MISSING (required files not present)
-- **Structure Check**: verifies expected file layout
-- **Hash Check**: SHA256 comparison (actual computation in execution layer; spec placeholder)
-- **Aggregated Result**: INTACT only if structure + files + skills all intact; CORRUPTED if any corrupted; MISSING if any missing
-
-### `update.t27` — Update Mechanism with Rollback (Pareto #3)
-- **Workflow**: check → download → verify → apply → (if failed) rollback
-- **Statuses**: UP_TO_DATE / UPDATE_AVAILABLE / UPDATE_IN_PROGRESS / UPDATE_FAILED / UPDATE_SUCCEEDED
-- **Rollback**: restore to PREVIOUS_VERSION (0.9.0) on update failure; if rollback also fails → critical exit
-- **CLI**: `--update` flag in dsh-tui
-
-### `secrets-guard.t27` — Secret Protection (Pareto #4)
-- **5 Detection Rules**: 
-  1. RULE_PASSWORD_CHECK — password patterns in repo
-  2. RULE_API_KEY_CHECK — API key patterns in repo
-  3. RULE_TOKEN_CHECK — token/secret patterns in repo
-  4. RULE_DEEPSEEK_KEY_CHECK — DeepSeek API key exposure (owner-critical)
-  5. RULE_GIT_CREDENTIAL_CHECK — git credential URLs in repo
-- **Exit Codes**: 0=clean (no secrets), 1=secrets detected (blocker — owner must act), 2=error
-- **Owner Rules**: "Never commit a secret" (2026-10-05); "After cloning, run lefthook install"; CI secret-scan gitleaks job must pass
-- **Cross-References**: gHashTag/t27 .gitleaks.toml (PR #6433); owner rule 2026-10-05; never commit even "just for flashing" firmware
-
-### `versioning.t27` — semver 2.0.0 + Changelog (Pareto #6)
-- **Version**: CURRENT_MAJOR=1, CURRENT_MINOR=0, CURRENT_PATCH=0 → 1.0.0 STABLE
-- **Increment Rules**: MAJOR (breaking changes, owner GO required), MINOR (new features, backwards-compatible), PATCH (bug fixes, backwards-compatible)
-- **Version Comparison**: component-wise numeric comparison
-- **Changelog**: CHANGELOG.md at repository root; entry required for every release
-- **Breaking Changes**: require explicit owner GO signal (no automatic MAJOR bump)
-- **Status**: CURRENT_VERSION_STATUS = STABLE
-
-### `cache.t27` — Cache Integration (Pareto #8)
-- **Directories**: .t27/cache, .t27/logs, .t27/state
-- **Operations**: init (idempotent mkdir -p), get (retrieve by key), set (with TTL), touch (increment access count), prune (remove expired entries)
-- **TTL Defaults**: weak=300s (5min), default=3600s (1h), strong=86400s (1 day)
-- **Validity Check**: integrates with verify.t27 (cache must pass verification)
-- **Hit Rate**: float 0.0 to 1.0; get_top_keys(n) returns top n keys by access count
-- **CLI**: `--cache` flag in dsh-tui (get/set/prune/stats)
-
-### `orchestrator.t27` — Source-of-Truth Logic (T27_LOGIC_SOURCE_OF_TRUTH_V1)
-- **Supervision**: worktree states (IDLE/WORKING/BLOCKED/DONE/ERROR); max concurrent tasks=3; idle detection (5min threshold); resume supervision
-- **GODMODE Health**: supervises load status of 5 composed skills (godmode-existing, economy-work-mode, pane-first, claim-guard, claim-seams)
-- **Pareto Priority**: 1→8 order documented and enforceable
-- **Idle Detection**: threshold=300s (5min); reset on any activity
-- **Resume**: check can_resume() → restore state from .t27/state/ → refresh cache → re-activate GODMODE components → return to WORKING state
-- **CLI**: orchestrator supervise / resume / idle
+## Coder T27 Sync Contract
+### `logic/coder_t27_sync.t27`
+- **Purpose**: T27L machine-readable handoff and synchronization contract for Coder T27 registered in the T27B house
+- **Key invariants**: 
+  - 999 = 27 + 27*36 (capacity invariant)
+  - 36 subagents per core
+  - 27 core agents
+  - 27 houses (T27A..T27Z + T27#)
+  - Coder T27 registered as external_actor in T27B house
+  - Handoff channel: T27L
+  - Status: waiting_on_artifacts
 
 ## ECOSYSTEM SKILLS (referenced, not duplicated in transfer package)
 
@@ -145,7 +95,6 @@
 These are referenced by the 5 transfer package skills but kept in their own repos/files (one home each, no duplicates).
 
 ## DEEP AUDIT FINDINGS
-
 ### Duplicates: NONE (within transfer package)
 - All 5 skills have unique purposes
 - All 6 .t27 specs have unique purposes
@@ -173,4 +122,7 @@ These are referenced by the 5 transfer package skills but kept in their own repo
 - No pattern invented from scratch (DRY principle)
 
 ---
+
 *Deep audit inventory completed 2026-11-27. All skills, specs, and assets cataloged. No duplicates. No gaps within transfer package. Evidence-based throughout.*
+
+---

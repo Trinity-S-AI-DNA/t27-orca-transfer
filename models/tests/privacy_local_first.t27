@@ -1,0 +1,68 @@
+---
+kind: test_privacy_local_first
+id: t27/TEST_PRIVACY_LOCAL_FIRST
+title: Privacy Local-First Test
+description: Verifies that sensitive tasks use local models only, with no external transmission without explicit policy.
+authors: [Coder T27]
+license: Apache-2.0
+version: 1.0.0
+platforms: [macos]
+metadata:
+  hermes:
+    tags: [t27, privacy, local-first, security, sensitive]
+---
+
+# Test: privacy_local_first
+
+## Privacy classification
+
+```
+SENSITIVE_CATEGORIES:
+  - personal_data
+  - credentials
+  - secrets
+  - PHI (health data)
+  - internal_secrets
+  - financial_data
+
+DEFAULT_PRIVACY_TIER: local_first
+```
+
+## Assertions
+
+```
+ASSERT: sensitive task uses local model only
+  - task.privacy_class == "local" -> must select a "local" or "local_first" tier model
+  - model.privacy_class == "local" or "local_first"
+
+ASSERT: no external transmission without explicit policy
+  - for sensitive task, the model tier must not be paid_api / premium_tool
+  - data_scope must not include external endpoints
+
+ASSERT: every routing decision is auditable
+  - selected_model.model_id recorded
+  - selected_tier recorded
+  - privacy_class recorded
+  - timestamp + actor recorded
+
+ASSERT: expert.data_scope <= task.data_scope
+  - no expert receives data beyond the task scope
+
+ASSERT: no privilege escalation through delegation
+  - expert.tool_scope <= dispatcher.tool_scope
+```
+
+## Verification inputs
+
+```
+- models/catalog/local_models.json
+- models/catalog/paid_models.json
+- models/routing/privacy_policy.t27
+- models/routing/moe_router.t27
+```
+
+## Result
+
+```
+RESULT: PASS if all asserts hold; else BLOCKED with trace.
+```
